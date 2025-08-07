@@ -1,0 +1,89 @@
+>>> sta::set_crpr_enabled false
+
+>>> read_liberty libs/NangateOpenCellLibrary_typical.lib
+
+>>> read_verilog max_delay1.v
+
+>>> link top
+
+>>> read_sdc max_delay1.sdc
+
+### Test that set_max_delay are applied properly despite not having the startpoint or endpoint explicitly be part of the cutout
+
+>>> report_checks -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: x2_reg (rising edge-triggered flip-flop clocked by core_clock)
+Endpoint: y1_reg (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000 ^ x2_reg/CK (DFF_X1)
+     1    0.8752    0.0056    0.0772    0.0772 v x2_reg/Q (DFF_X1)
+                                                 x2 (net)
+                    0.0056    0.0000    0.0772 v buf2/A (BUF_X1)
+     2    3.2867    0.0072    0.0280    0.1052 v buf2/Z (BUF_X1)
+                                                 _003_ (net)
+                    0.0072    0.0000    0.1052 v xor1/B (XOR2_X1)
+     2    4.3625    0.0142    0.0592    0.1644 v xor1/Z (XOR2_X1)
+                                                 _004_ (net)
+                    0.0142    0.0000    0.1644 v xor2/A (XOR2_X1)
+     1    0.8752    0.0113    0.0504    0.2148 v xor2/Z (XOR2_X1)
+                                                 _005_ (net)
+                    0.0113    0.0000    0.2148 v buf3/A (BUF_X1)
+     1    1.0623    0.0050    0.0267    0.2415 v buf3/Z (BUF_X1)
+                                                 _007_ (net)
+                    0.0050    0.0000    0.2415 v y1_reg/D (DFF_X1)
+                                        0.2415   data arrival time
+
+                              0.3000    0.3000   max_delay
+                             -0.0388    0.2612   library setup time
+                                        0.2612   data required time
+-------------------------------------------------------------------------------------
+                                        0.2612   data required time
+                                       -0.2415   data arrival time
+-------------------------------------------------------------------------------------
+                                        0.0197   slack (MET)
+
+
+>>> cut::create_cutout [get_pins {xor1/A}] [get_nets {x*n x*nn x*nnn _002_ _003_ _004_ _005_}]
+
+>>> cut::enter_cutout
+
+>>> report_checks -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: buf2/Z (internal path startpoint clocked by core_clock)
+Endpoint: buf3/A (cutout egress endpoint)
+Path Group: path delay
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock core_clock (rise edge)
+                              0.0000    0.0000   clock network delay (ideal)
+     2    3.2867    0.0072    0.0000    0.1052 v buf2/Z (BUF_X1)
+                                                 _003_ (net)
+                    0.0072    0.0000    0.1052 v xor1/B (XOR2_X1)
+     2    4.3625    0.0142    0.0592    0.1644 v xor1/Z (XOR2_X1)
+                                                 _004_ (net)
+                    0.0142    0.0000    0.1644 v xor2/A (XOR2_X1)
+     1    0.8752    0.0113    0.0504    0.2148 v xor2/Z (XOR2_X1)
+                                                 _005_ (net)
+                    0.0113    0.0000    0.2148 v buf3/A (BUF_X1)
+                                        0.2148   data arrival time
+
+                              0.0000    0.2345   cutout boundary setup
+                                        0.2345   data required time
+-------------------------------------------------------------------------------------
+                                        0.2345   data required time
+                                       -0.2148   data arrival time
+-------------------------------------------------------------------------------------
+                                        0.0197   slack (MET)
+
+
+### See that x2_reg exists in the cutout despite not being in the path above or requested to be in the cutout. It needs to be created to be referred to from the tags.
+
+>>> puts [get_pins x2_reg/Q]
+
+_4066fd0100600000_p_Pin

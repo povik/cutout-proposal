@@ -1,0 +1,225 @@
+>>> sta::set_crpr_enabled false
+
+>>> read_liberty libs/NangateOpenCellLibrary_typical.lib
+
+>>> read_verilog gcd.v
+
+>>> link gcd
+
+>>> read_sdc gcd.sdc
+
+### Look at the critical path
+
+>>> report_checks -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: dpath.a_reg.out[3]$_DFFE_PP_
+            (rising edge-triggered flip-flop clocked by core_clock)
+Endpoint: resp_msg[15] (output port clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                              0.0000    0.0000   clock core_clock (rise edge)
+                              0.0616    0.0616   clock network delay (propagated)
+                    0.0109    0.0000    0.0616 ^ dpath.a_reg.out[3]$_DFFE_PP_/CK (DFF_X1)
+     3    4.5721    0.0091    0.0883    0.1499 v dpath.a_reg.out[3]$_DFFE_PP_/Q (DFF_X1)
+                                                 dpath.a_lt_b$in0[3] (net)
+                    0.0091    0.0000    0.1499 v rebuffer13/A (BUF_X2)
+     1    5.6154    0.0066    0.0278    0.1778 v rebuffer13/Z (BUF_X2)
+                                                 net66 (net)
+                    0.0066    0.0000    0.1778 v _509_/A2 (NAND2_X4)
+     3   12.4646    0.0124    0.0191    0.1969 ^ _509_/ZN (NAND2_X4)
+                                                 _075_ (net)
+                    0.0124    0.0000    0.1969 ^ _512_/A1 (NAND2_X4)
+     3   17.0962    0.0114    0.0195    0.2164 v _512_/ZN (NAND2_X4)
+                                                 _078_ (net)
+                    0.0114    0.0000    0.2164 v _648_/A2 (NOR2_X4)
+     4   12.7227    0.0222    0.0365    0.2529 ^ _648_/ZN (NOR2_X4)
+                                                 _211_ (net)
+                    0.0222    0.0000    0.2529 ^ _649_/A1 (AND2_X4)
+     1    5.9550    0.0082    0.0328    0.2857 ^ _649_/ZN (AND2_X4)
+                                                 _212_ (net)
+                    0.0082    0.0000    0.2857 ^ _658_/A1 (NAND2_X4)
+     2    6.5733    0.0066    0.0119    0.2976 v _658_/ZN (NAND2_X4)
+                                                 _221_ (net)
+                    0.0066    0.0000    0.2976 v _663_/A1 (NAND2_X4)
+     3   13.7558    0.0133    0.0175    0.3152 ^ _663_/ZN (NAND2_X4)
+                                                 _226_ (net)
+                    0.0133    0.0000    0.3152 ^ _755_/A2 (NAND2_X4)
+     2    8.6252    0.0079    0.0158    0.3310 v _755_/ZN (NAND2_X4)
+                                                 _310_ (net)
+                    0.0079    0.0000    0.3310 v _761_/A1 (NAND2_X4)
+     1    5.9550    0.0089    0.0133    0.3443 ^ _761_/ZN (NAND2_X4)
+                                                 _316_ (net)
+                    0.0089    0.0000    0.3443 ^ _762_/A1 (NAND2_X4)
+     1    5.6980    0.0071    0.0116    0.3559 v _762_/ZN (NAND2_X4)
+                                                 _317_ (net)
+                    0.0071    0.0000    0.3559 v _764_/A1 (NAND2_X4)
+     2    5.0009    0.0094    0.0122    0.3681 ^ _764_/ZN (NAND2_X4)
+                                                 net43 (net)
+                    0.0094    0.0000    0.3681 ^ output43/A (BUF_X4)
+     1    0.0000    0.0037    0.0163    0.3843 ^ output43/Z (BUF_X4)
+                                                 resp_msg[15] (net)
+                    0.0037    0.0000    0.3843 ^ resp_msg[15] (out)
+                                        0.3843   data arrival time
+
+                              0.4600    0.4600   clock core_clock (rise edge)
+                              0.0000    0.4600   clock network delay (propagated)
+                             -0.0920    0.3680   output external delay
+                                        0.3680   data required time
+-------------------------------------------------------------------------------------
+                                        0.3680   data required time
+                                       -0.3843   data arrival time
+-------------------------------------------------------------------------------------
+                                       -0.0163   slack (VIOLATED)
+
+
+### Create a cutout with a piece of the critical path
+
+>>> cut::create_cutout [get_pins {_764_/* _762_/A1 _762_/A2 _761_/A2}] [get_nets {_310_ _316_ _317_ net43}]
+
+>>> cut::enter_cutout
+
+>>> report_checks -path_delay max -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: _755_/ZN (internal path startpoint clocked by core_clock)
+Endpoint: output43/A (cutout egress endpoint)
+Path Group: path delay
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock core_clock (rise edge)
+                              0.0000    0.0000   clock network delay (propagated)
+     2    8.6252    0.0079    0.0000    0.3310 v _755_/ZN (NAND2_X4)
+                                                 _310_ (net)
+                    0.0079    0.0000    0.3310 v _761_/A1 (NAND2_X4)
+     1    5.9550    0.0089    0.0133    0.3443 ^ _761_/ZN (NAND2_X4)
+                                                 _316_ (net)
+                    0.0089    0.0000    0.3443 ^ _762_/A1 (NAND2_X4)
+     1    5.6980    0.0071    0.0116    0.3559 v _762_/ZN (NAND2_X4)
+                                                 _317_ (net)
+                    0.0071    0.0000    0.3559 v _764_/A1 (NAND2_X4)
+     2    5.0009    0.0094    0.0122    0.3681 ^ _764_/ZN (NAND2_X4)
+                                                 net43 (net)
+                    0.0094    0.0000    0.3681 ^ output43/A (BUF_X4)
+                                        0.3681   data arrival time
+
+                              0.0000    0.3517   cutout boundary setup
+                                        0.3517   data required time
+-------------------------------------------------------------------------------------
+                                        0.3517   data required time
+                                       -0.3681   data arrival time
+-------------------------------------------------------------------------------------
+                                       -0.0163   slack (VIOLATED)
+
+
+### Try sizing within the cutout
+
+>>> replace_cell _762_ NAND2_X1
+
+>>> report_checks -path_delay max -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: _755_/ZN (internal path startpoint clocked by core_clock)
+Endpoint: output43/A (cutout egress endpoint)
+Path Group: path delay
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock core_clock (rise edge)
+                              0.0000    0.0000   clock network delay (propagated)
+     2    8.6252    0.0079    0.0000    0.3310 v _755_/ZN (NAND2_X4)
+                                                 _310_ (net)
+                    0.0079    0.0000    0.3310 v _761_/A1 (NAND2_X4)
+     1    1.5990    0.0066    0.0103    0.3413 ^ _761_/ZN (NAND2_X4)
+                                                 _316_ (net)
+                    0.0066    0.0000    0.3413 ^ _762_/A1 (NAND2_X1)
+     1    5.6980    0.0140    0.0201    0.3614 v _762_/ZN (NAND2_X1)
+                                                 _317_ (net)
+                    0.0140    0.0000    0.3614 v _764_/A1 (NAND2_X4)
+     2    5.0009    0.0094    0.0154    0.3768 ^ _764_/ZN (NAND2_X4)
+                                                 net43 (net)
+                    0.0094    0.0000    0.3768 ^ output43/A (BUF_X4)
+                                        0.3768   data arrival time
+
+                              0.0000    0.3517   cutout boundary setup
+                                        0.3517   data required time
+-------------------------------------------------------------------------------------
+                                        0.3517   data required time
+                                       -0.3768   data arrival time
+-------------------------------------------------------------------------------------
+                                       -0.0250   slack (VIOLATED)
+
+
+>>> cut::leave_cutout
+
+### Execute the same edit in the parent network
+
+>>> replace_cell _762_ NAND2_X1
+
+>>> report_checks -path_delay max -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: dpath.a_reg.out[3]$_DFFE_PP_
+            (rising edge-triggered flip-flop clocked by core_clock)
+Endpoint: resp_msg[15] (output port clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                              0.0000    0.0000   clock core_clock (rise edge)
+                              0.0616    0.0616   clock network delay (propagated)
+                    0.0109    0.0000    0.0616 ^ dpath.a_reg.out[3]$_DFFE_PP_/CK (DFF_X1)
+     3    4.5721    0.0091    0.0883    0.1499 v dpath.a_reg.out[3]$_DFFE_PP_/Q (DFF_X1)
+                                                 dpath.a_lt_b$in0[3] (net)
+                    0.0091    0.0000    0.1499 v rebuffer13/A (BUF_X2)
+     1    5.6154    0.0066    0.0278    0.1778 v rebuffer13/Z (BUF_X2)
+                                                 net66 (net)
+                    0.0066    0.0000    0.1778 v _509_/A2 (NAND2_X4)
+     3   12.4646    0.0124    0.0191    0.1969 ^ _509_/ZN (NAND2_X4)
+                                                 _075_ (net)
+                    0.0124    0.0000    0.1969 ^ _512_/A1 (NAND2_X4)
+     3   17.0962    0.0114    0.0195    0.2164 v _512_/ZN (NAND2_X4)
+                                                 _078_ (net)
+                    0.0114    0.0000    0.2164 v _648_/A2 (NOR2_X4)
+     4   12.7227    0.0222    0.0365    0.2529 ^ _648_/ZN (NOR2_X4)
+                                                 _211_ (net)
+                    0.0222    0.0000    0.2529 ^ _649_/A1 (AND2_X4)
+     1    5.9550    0.0082    0.0328    0.2857 ^ _649_/ZN (AND2_X4)
+                                                 _212_ (net)
+                    0.0082    0.0000    0.2857 ^ _658_/A1 (NAND2_X4)
+     2    6.5733    0.0066    0.0119    0.2976 v _658_/ZN (NAND2_X4)
+                                                 _221_ (net)
+                    0.0066    0.0000    0.2976 v _663_/A1 (NAND2_X4)
+     3   13.7558    0.0133    0.0175    0.3152 ^ _663_/ZN (NAND2_X4)
+                                                 _226_ (net)
+                    0.0133    0.0000    0.3152 ^ _755_/A2 (NAND2_X4)
+     2    8.6252    0.0079    0.0158    0.3310 v _755_/ZN (NAND2_X4)
+                                                 _310_ (net)
+                    0.0079    0.0000    0.3310 v _761_/A1 (NAND2_X4)
+     1    1.5990    0.0066    0.0103    0.3413 ^ _761_/ZN (NAND2_X4)
+                                                 _316_ (net)
+                    0.0066    0.0000    0.3413 ^ _762_/A1 (NAND2_X1)
+     1    5.6980    0.0135    0.0201    0.3614 v _762_/ZN (NAND2_X1)
+                                                 _317_ (net)
+                    0.0135    0.0000    0.3614 v _764_/A1 (NAND2_X4)
+     2    5.0009    0.0094    0.0152    0.3765 ^ _764_/ZN (NAND2_X4)
+                                                 net43 (net)
+                    0.0094    0.0000    0.3765 ^ output43/A (BUF_X4)
+     1    0.0000    0.0037    0.0163    0.3928 ^ output43/Z (BUF_X4)
+                                                 resp_msg[15] (net)
+                    0.0037    0.0000    0.3928 ^ resp_msg[15] (out)
+                                        0.3928   data arrival time
+
+                              0.4600    0.4600   clock core_clock (rise edge)
+                              0.0000    0.4600   clock network delay (propagated)
+                             -0.0920    0.3680   output external delay
+                                        0.3680   data required time
+-------------------------------------------------------------------------------------
+                                        0.3680   data required time
+                                       -0.3928   data arrival time
+-------------------------------------------------------------------------------------
+                                       -0.0248   slack (VIOLATED)
+
