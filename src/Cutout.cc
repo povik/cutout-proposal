@@ -283,11 +283,13 @@ bool Cutout::detectIngressPaths(Pin* pin1)
       VertexInEdgeIterator edge_iter(vertex, graph1_);
       while (edge_iter.hasNext()) {
         Edge* edge = edge_iter.next();
-        Vertex* from = edge->from(graph1_);
-        if (!included_pins_.count(from->pin())
-            || (edge->isWire() && !included_nets_.count(nk1_->net(pin1)))) {
-          is_ingress = true;
-          ingress_path = edge;
+        if (!edge->role()->isTimingCheck()) {
+          Vertex* from = edge->from(graph1_);
+          if (!included_pins_.count(from->pin())
+              || (edge->isWire() && !included_nets_.count(nk1_->net(pin1)))) {
+            is_ingress = true;
+            ingress_path = edge;
+          }
         }
       }
     }
@@ -302,17 +304,19 @@ bool Cutout::detectIngressPaths(Pin* pin1)
         VertexInEdgeIterator edge_iter(vertex, graph1_);
         while (edge_iter.hasNext()) {
           Edge* edge = edge_iter.next();
-          Vertex* from = edge->from(graph1_);
-          if (included_pins_.count(from->pin())
-              && (!edge->isWire() || included_nets_.count(nk1_->net(pin1)))) {
-            // Mixed scenario detected
-            report_->error(
-                2002,
-                "pin %s has incoming timing edges both from inside and outside "
-                "of the cutout. Either remove %s or add %s to the cutout.",
-                nk1_->name(pin1),
-                from->name(nk1_),
-                ingress_path->from(graph1_)->name(nk1_));
+          if (!edge->role()->isTimingCheck()) {
+            Vertex* from = edge->from(graph1_);
+            if (included_pins_.count(from->pin())
+                && (!edge->isWire() || included_nets_.count(nk1_->net(pin1)))) {
+              // Mixed scenario detected
+              report_->error(
+                  2002,
+                  "pin %s has incoming timing edges both from inside and outside "
+                  "of the cutout. Either remove %s or add %s to the cutout.",
+                  nk1_->name(pin1),
+                  from->name(nk1_),
+                  ingress_path->from(graph1_)->name(nk1_));
+            }
           }
         }
       }

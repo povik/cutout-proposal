@@ -1,0 +1,197 @@
+>>> sta::set_crpr_enabled false
+
+>>> read_liberty libs/NangateOpenCellLibrary_typical.lib
+
+>>> read_verilog gcd.v
+
+>>> link gcd
+
+>>> read_sdc gcd.sdc
+
+### Look at the reg2reg critical path
+
+>>> report_checks -digits 4 -fields {net slew input cap fanout} -from [all_registers] -to [all_registers]
+
+Startpoint: dpath.a_reg.out[3]$_DFFE_PP_
+            (rising edge-triggered flip-flop clocked by core_clock)
+Endpoint: dpath.b_reg.out[4]$_DFFE_PP_
+          (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                              0.0000    0.0000   clock core_clock (rise edge)
+                              0.0616    0.0616   clock network delay (propagated)
+                    0.0109    0.0000    0.0616 ^ dpath.a_reg.out[3]$_DFFE_PP_/CK (DFF_X1)
+     3    4.5721    0.0091    0.0883    0.1499 v dpath.a_reg.out[3]$_DFFE_PP_/Q (DFF_X1)
+                                                 dpath.a_lt_b$in0[3] (net)
+                    0.0091    0.0000    0.1499 v rebuffer13/A (BUF_X2)
+     1    5.6154    0.0066    0.0278    0.1778 v rebuffer13/Z (BUF_X2)
+                                                 net66 (net)
+                    0.0066    0.0000    0.1778 v _509_/A2 (NAND2_X4)
+     3   12.4646    0.0124    0.0191    0.1969 ^ _509_/ZN (NAND2_X4)
+                                                 _075_ (net)
+                    0.0124    0.0000    0.1969 ^ _512_/A1 (NAND2_X4)
+     3   17.0962    0.0114    0.0195    0.2164 v _512_/ZN (NAND2_X4)
+                                                 _078_ (net)
+                    0.0114    0.0000    0.2164 v _517_/A2 (NOR2_X4)
+     2    8.8201    0.0177    0.0315    0.2479 ^ _517_/ZN (NOR2_X4)
+                                                 _083_ (net)
+                    0.0177    0.0000    0.2479 ^ _518_/A2 (NAND2_X1)
+     1    2.9272    0.0138    0.0186    0.2665 v _518_/ZN (NAND2_X1)
+                                                 _084_ (net)
+                    0.0138    0.0000    0.2665 v _522_/A1 (NAND2_X2)
+     3    7.0827    0.0136    0.0217    0.2882 ^ _522_/ZN (NAND2_X2)
+                                                 _088_ (net)
+                    0.0136    0.0000    0.2882 ^ _544_/A1 (NAND2_X1)
+     2    4.7048    0.0122    0.0208    0.3089 v _544_/ZN (NAND2_X1)
+                                                 _110_ (net)
+                    0.0122    0.0000    0.3089 v _550_/A2 (NAND2_X2)
+     2    4.8323    0.0114    0.0203    0.3292 ^ _550_/ZN (NAND2_X2)
+                                                 _116_ (net)
+                    0.0114    0.0000    0.3292 ^ rebuffer38/A (BUF_X2)
+     1    5.9550    0.0100    0.0255    0.3547 ^ rebuffer38/Z (BUF_X2)
+                                                 net91 (net)
+                    0.0100    0.0000    0.3547 ^ _590_/A1 (NAND2_X4)
+     4   19.8903    0.0123    0.0199    0.3746 v _590_/ZN (NAND2_X4)
+                                                 _156_ (net)
+                    0.0123    0.0000    0.3746 v _620_/A1 (NAND3_X2)
+     2   12.2134    0.0221    0.0287    0.4034 ^ _620_/ZN (NAND3_X2)
+                                                 _185_ (net)
+                    0.0221    0.0000    0.4034 ^ _847_/A1 (NAND2_X4)
+    32   49.4003    0.0266    0.0403    0.4436 v _847_/ZN (NAND2_X4)
+                                                 _382_ (net)
+                    0.0266    0.0000    0.4436 v _892_/A1 (NAND2_X1)
+     1    1.6707    0.0120    0.0213    0.4649 ^ _892_/ZN (NAND2_X1)
+                                                 _417_ (net)
+                    0.0120    0.0000    0.4649 ^ _893_/A (OAI21_X1)
+     1    1.0623    0.0129    0.0174    0.4823 v _893_/ZN (OAI21_X1)
+                                                 _030_ (net)
+                    0.0129    0.0000    0.4823 v dpath.b_reg.out[4]$_DFFE_PP_/D (DFF_X1)
+                                        0.4823   data arrival time
+
+                              0.4600    0.4600   clock core_clock (rise edge)
+                              0.0614    0.5214   clock network delay (propagated)
+                                        0.5214 ^ dpath.b_reg.out[4]$_DFFE_PP_/CK (DFF_X1)
+                             -0.0384    0.4830   library setup time
+                                        0.4830   data required time
+-------------------------------------------------------------------------------------
+                                        0.4830   data required time
+                                       -0.4823   data arrival time
+-------------------------------------------------------------------------------------
+                                        0.0007   slack (MET)
+
+
+### Create a cutout with the path
+
+>>> cut::create_cutout [get_pins {_509_/* _512_/* _517_/* _518_/* _522_/* _544_/* _550_/* _590_/* _620_/* _847_/* _892_/* _893_/* dpath.b_reg.out[4]$_DFFE_PP_/*}] [get_nets {dpath.a_lt_b$in0[3] net66 _075_ _078_ _083_ _084_ _088_ _110_ _116_ net91 _156_ _185_ _382_ _417_ _030_}]
+
+>>> cut::enter_cutout
+
+>>> report_checks -path_delay max -digits 4 -fields {net slew input cap fanout}
+
+Startpoint: dpath.a_reg.out[3]$_DFFE_PP_/Q
+            (internal path startpoint clocked by core_clock)
+Endpoint: _648_/A2 (cutout egress endpoint)
+Path Group: path delay
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock core_clock (rise edge)
+                              0.0000    0.0000   clock network delay (propagated)
+     3    4.5721    0.0091    0.0000    0.1499 v dpath.a_reg.out[3]$_DFFE_PP_/Q (DFF_X1)
+                                                 dpath.a_lt_b$in0[3] (net)
+                    0.0091    0.0000    0.1499 v rebuffer13/A (BUF_X2)
+     1    5.6154    0.0066    0.0278    0.1778 v rebuffer13/Z (BUF_X2)
+                                                 net66 (net)
+                    0.0066    0.0000    0.1778 v _509_/A2 (NAND2_X4)
+     3   12.4646    0.0124    0.0191    0.1969 ^ _509_/ZN (NAND2_X4)
+                                                 _075_ (net)
+                    0.0124    0.0000    0.1969 ^ _512_/A1 (NAND2_X4)
+     3   17.0962    0.0114    0.0195    0.2164 v _512_/ZN (NAND2_X4)
+                                                 _078_ (net)
+                    0.0114    0.0000    0.2164 v _648_/A2 (NOR2_X4)
+                                        0.2164   data arrival time
+
+                              0.0000    0.2000   cutout boundary setup
+                                        0.2000   data required time
+-------------------------------------------------------------------------------------
+                                        0.2000   data required time
+                                       -0.2164   data arrival time
+-------------------------------------------------------------------------------------
+                                       -0.0163   slack (VIOLATED)
+
+
+Startpoint: dpath.a_reg.out[3]$_DFFE_PP_/Q
+            (internal path startpoint clocked by core_clock)
+Endpoint: dpath.b_reg.out[4]$_DFFE_PP_
+          (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout       Cap      Slew     Delay      Time   Description
+-------------------------------------------------------------------------------------
+                    0.0000    0.0000    0.0000   clock core_clock (rise edge)
+                              0.0000    0.0000   clock network delay (propagated)
+     3    4.5721    0.0091    0.0000    0.1499 v dpath.a_reg.out[3]$_DFFE_PP_/Q (DFF_X1)
+                                                 dpath.a_lt_b$in0[3] (net)
+                    0.0091    0.0000    0.1499 v rebuffer13/A (BUF_X2)
+     1    5.6154    0.0066    0.0278    0.1778 v rebuffer13/Z (BUF_X2)
+                                                 net66 (net)
+                    0.0066    0.0000    0.1778 v _509_/A2 (NAND2_X4)
+     3   12.4646    0.0124    0.0191    0.1969 ^ _509_/ZN (NAND2_X4)
+                                                 _075_ (net)
+                    0.0124    0.0000    0.1969 ^ _512_/A1 (NAND2_X4)
+     3   17.0962    0.0114    0.0195    0.2164 v _512_/ZN (NAND2_X4)
+                                                 _078_ (net)
+                    0.0114    0.0000    0.2164 v _517_/A2 (NOR2_X4)
+     2    8.8201    0.0177    0.0315    0.2479 ^ _517_/ZN (NOR2_X4)
+                                                 _083_ (net)
+                    0.0177    0.0000    0.2479 ^ _518_/A2 (NAND2_X1)
+     1    2.9272    0.0138    0.0186    0.2665 v _518_/ZN (NAND2_X1)
+                                                 _084_ (net)
+                    0.0138    0.0000    0.2665 v _522_/A1 (NAND2_X2)
+     3    7.0827    0.0136    0.0217    0.2882 ^ _522_/ZN (NAND2_X2)
+                                                 _088_ (net)
+                    0.0136    0.0000    0.2882 ^ _544_/A1 (NAND2_X1)
+     2    4.7048    0.0122    0.0208    0.3089 v _544_/ZN (NAND2_X1)
+                                                 _110_ (net)
+                    0.0122    0.0000    0.3089 v _550_/A2 (NAND2_X2)
+     2    4.8323    0.0114    0.0203    0.3292 ^ _550_/ZN (NAND2_X2)
+                                                 _116_ (net)
+                    0.0114    0.0000    0.3292 ^ rebuffer38/A (BUF_X2)
+     1    5.9550    0.0100    0.0255    0.3547 ^ rebuffer38/Z (BUF_X2)
+                                                 net91 (net)
+                    0.0100    0.0000    0.3547 ^ _590_/A1 (NAND2_X4)
+     4   19.8903    0.0123    0.0199    0.3746 v _590_/ZN (NAND2_X4)
+                                                 _156_ (net)
+                    0.0123    0.0000    0.3746 v _620_/A1 (NAND3_X2)
+     2   12.2134    0.0221    0.0287    0.4034 ^ _620_/ZN (NAND3_X2)
+                                                 _185_ (net)
+                    0.0221    0.0000    0.4034 ^ _847_/A1 (NAND2_X4)
+    32   49.4003    0.0266    0.0403    0.4436 v _847_/ZN (NAND2_X4)
+                                                 _382_ (net)
+                    0.0266    0.0000    0.4436 v _892_/A1 (NAND2_X1)
+     1    1.6707    0.0120    0.0213    0.4649 ^ _892_/ZN (NAND2_X1)
+                                                 _417_ (net)
+                    0.0120    0.0000    0.4649 ^ _893_/A (OAI21_X1)
+     1    1.0623    0.0129    0.0174    0.4823 v _893_/ZN (OAI21_X1)
+                                                 _030_ (net)
+                    0.0129    0.0000    0.4823 v dpath.b_reg.out[4]$_DFFE_PP_/D (DFF_X1)
+                                        0.4823   data arrival time
+
+                    0.0000    0.4600    0.4600   clock core_clock (rise edge)
+                              0.0614    0.5214   clock network delay (propagated)
+                              0.0000    0.5214   clock reconvergence pessimism
+                                        0.5214 ^ dpath.b_reg.out[4]$_DFFE_PP_/CK (DFF_X1)
+                             -0.0384    0.4830   library setup time
+                                        0.4830   data required time
+-------------------------------------------------------------------------------------
+                                        0.4830   data required time
+                                       -0.4823   data arrival time
+-------------------------------------------------------------------------------------
+                                        0.0007   slack (MET)
+
+
